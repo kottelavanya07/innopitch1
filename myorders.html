@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>My Orders - QuickBite</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f9f9f9; color:#333; margin:0; padding:0; }
+    header { background:#ff6b35; color:#fff; padding:10px 20px; position:fixed; width:100%; top:0; z-index:100;}
+    nav { display:flex; justify-content:space-between; align-items:center; }
+    nav a { color:#fff; text-decoration:none; margin-left:15px; font-weight:700; }
+    main { padding:80px 20px 20px; max-width:1000px; margin:auto; }
+    h2 { text-align:center; margin:30px 0 15px; color:#ff6b35; }
+    table { width:100%; border-collapse:collapse; background:#fff; box-shadow:0 4px 8px rgba(0,0,0,0.1); margin-bottom:20px; }
+    th,td { padding:12px; border-bottom:1px solid #ddd; text-align:center; }
+    th { background:#ff6b35; color:#fff; }
+    .cancel-btn{ background:#dc3545; color:#fff; border:none; padding:6px 10px; border-radius:4px; cursor:pointer; }
+    .cancel-btn:hover{ background:#c82333; }
+    .view-btn{ background:#007bff; color:#fff; border:none; padding:6px 10px; border-radius:4px; cursor:pointer; }
+    .view-btn:hover{ background:#0056b3; }
+    .status-preparing{ color:orange; font-weight:bold; }
+    .status-ready{ color:blue; font-weight:bold; }
+    .status-delivered{ color:green; font-weight:bold; }
+    .status-cancelled, .status-timeout{ color:gray; font-weight:bold; }
+    .muted { color:#777; padding:20px; text-align:center; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav>
+      <div><strong>QuickBite 🍔</strong></div>
+      <div>
+        <a href="menu.html">Menu</a>
+        <a href="myorders.html">My Orders</a> 
+        <!--<a href="myorders.html">My Orders</a>-->
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Active Orders</h2>
+    <table id="activeOrdersTable" aria-live="polite">
+      <thead>
+        <tr>
+          <th>Token ID</th><th>Items</th><th>Total</th><th>Status</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="activeOrdersBody"></tbody>
+    </table>
+
+    <h2>Past Orders</h2>
+    <table id="pastOrdersTable">
+      <thead>
+        <tr>
+          <th>Token ID</th><th>Date</th><th>Items</th><th>Total</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="pastOrdersBody"></tbody>
+    </table>
+  </main>
+
+  <script>
+    // Defensive: show console errors if any (open DevTools -> Console)
+    try {
+      // load orders from localStorage (array of order objects)
+      let orders = JSON.parse(localStorage.getItem("orders")) || [];
+
+      function formatItems(items) {
+        if (!Array.isArray(items) || items.length === 0) return "(no items)";
+        return items.map(i => `${i.name} (${i.quantity})`).join(", ");
+      }
+
+      function clearTable(tbody) {
+        while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+      }
+
+      function createCell(text, className) {
+        const td = document.createElement('td');
+        td.textContent = text;
+        if (className) td.className = className;
+        return td;
+      }
+
+      function loadOrders() {
+        const activeBody = document.getElementById("activeOrdersBody");
+        const pastBody   = document.getElementById("pastOrdersBody");
+        clearTable(activeBody);
+        clearTable(pastBody);
+
+        if (!orders || orders.length === 0) {
+          const r1 = document.createElement('tr');
+          const c1 = document.createElement('td');
+          c1.colSpan = 5;
+          c1.className = 'muted';
+          c1.textContent = 'No active orders.';
+          r1.appendChild(c1);
+          activeBody.appendChild(r1);
+
+          const r2 = document.createElement('tr');
+          const c2 = document.createElement('td');
+          c2.colSpan = 5;
+          c2.className = 'muted';
+          c2.textContent = 'No past orders.';
+          r2.appendChild(c2);
+          pastBody.appendChild(r2);
+          return;
+        }
+
+        orders.forEach((order, index) => {
+          // normalize object
+          order = order || {};
+          const tokenId = order.tokenId || ('T' + (order.id || index));
+          const timestamp = order.timestamp || Date.now();
+          let status = order.status || 'Preparing';
+          const elapsed = Date.now() - timestamp;
+
+          // demo timeout: if preparing > 15min -> cancelled timeout
+          if (status === 'Preparing' && elapsed > 15 * 60 * 1000) {
+            status = 'Cancelled (Timeout)';
+            order.status = status;
+          }
+
+          const itemsText = formatItems(order.items || []);
+
+          // Past orders: Delivered / Cancelled / Timeout
+          const isPast = ['Delivered', 'Cancelled', 'Cancelled (Timeout)'].includes(status);
+
+          if (isPast) {
+            const tr = document.createElement('tr');
+            tr.appendChild(createCell(tokenId));
+            tr.appendChild(createCell(new Date(timestamp).toLocaleString()));
+            tr.appendChild(createCell(itemsText));
+            tr.appendChild(createCell('₹' + (order.total ?? 0)));
+            const statusTd = createCell(status);
+            statusTd.className = 'status-' + status.toLowerCase().replace(/\s+/g, '-');
+            tr.appendChild(statusTd);
+            pastBody.appendChild(tr);
+          } else {
+            // Active row
+            const tr = document.createElement('tr');
+            tr.appendChild(createCell(tokenId));
+            tr.appendChild(createCell(itemsText));
+            tr.appendChild(createCell('₹' + (order.total ?? 0)));
+            const statusTd = createCell(status);
+            statusTd.className = 'status-' + status.toLowerCase().replace(/\s+/g, '-');
+            tr.appendChild(statusTd);
+
+            // actions cell
+            const actionTd = document.createElement('td');
+
+            const viewBtn = document.createElement('button');
+            viewBtn.className = 'view-btn';
+            viewBtn.type = 'button';
+            viewBtn.textContent = 'View Token';
+            viewBtn.addEventListener('click', () => viewToken(tokenId));
+            actionTd.appendChild(viewBtn);
+
+            // show cancel only when preparing
+            if (status === 'Preparing' || status === 'Active') {
+              const cancelBtn = document.createElement('button');
+              cancelBtn.className = 'cancel-btn';
+              cancelBtn.type = 'button';
+              cancelBtn.textContent = 'Cancel';
+              cancelBtn.addEventListener('click', () => cancelOrder(index));
+              actionTd.appendChild(cancelBtn);
+            }
+
+            tr.appendChild(actionTd);
+            activeBody.appendChild(tr);
+          }
+        });
+
+        // fill placeholders if empty
+        if (!activeBody.firstChild) {
+          const r = document.createElement('tr');
+          const c = document.createElement('td');
+          c.colSpan = 5; c.className = 'muted'; c.textContent = 'No active orders.';
+          r.appendChild(c); activeBody.appendChild(r);
+        }
+        if (!pastBody.firstChild) {
+          const r = document.createElement('tr');
+          const c = document.createElement('td');
+          c.colSpan = 5; c.className = 'muted'; c.textContent = 'No past orders.';
+          r.appendChild(c); pastBody.appendChild(r);
+        }
+
+        // persist any status changes (e.g. timeout)
+        localStorage.setItem('orders', JSON.stringify(orders));
+      }
+
+      function cancelOrder(index) {
+        try {
+          if (!confirm('Are you sure you want to cancel this order? Refund will be processed within 1 day.')) return;
+          // mark cancelled
+          orders[index].status = 'Cancelled';
+          // also remove from admin activeOrders if present
+          let admin = JSON.parse(localStorage.getItem('activeOrders')) || [];
+          admin = admin.filter(a => a.tokenId !== orders[index].tokenId);
+          localStorage.setItem('activeOrders', JSON.stringify(admin));
+          // persist
+          localStorage.setItem('orders', JSON.stringify(orders));
+          alert('Order cancelled successfully. Refund will be credited within 1 day.');
+          loadOrders();
+        } catch (err) {
+          console.error('cancelOrder error', err);
+          alert('Unable to cancel order. See console for details.');
+        }
+      }
+
+      function viewToken(tokenId) {
+        try {
+          // put a flag so token.html shows token info directly
+          localStorage.setItem('viewToken', 'true');
+          // also set tokenId so token page knows which to display
+          localStorage.setItem('tokenId', tokenId);
+          window.location.href = 'token.html?tokenId=' + encodeURIComponent(tokenId);
+        } catch (err) {
+          console.error(err);
+          alert('Unable to open token.');
+        }
+      }
+
+      // Periodic sync with admin (optional)
+      setInterval(() => {
+        try {
+          const adminOrders = JSON.parse(localStorage.getItem('activeOrders')) || [];
+          // remove cancelled from admin activeOrders
+          const filteredAdmin = adminOrders.filter(a => a.status !== 'Cancelled');
+          if (JSON.stringify(filteredAdmin) !== JSON.stringify(adminOrders)) {
+            localStorage.setItem('activeOrders', JSON.stringify(filteredAdmin));
+          }
+          // sync status from admin to customer orders
+          orders.forEach(o => {
+            const m = filteredAdmin.find(a => a.tokenId === o.tokenId);
+            if (m && m.status && o.status !== m.status) o.status = m.status;
+          });
+          localStorage.setItem('orders', JSON.stringify(orders));
+          loadOrders();
+        } catch (err) {
+          console.error('sync error', err);
+        }
+      }, 5000);
+
+      // initial render
+      loadOrders();
+    } catch (e) {
+      console.error('Fatal error in myorders page', e);
+      document.body.innerHTML = '<div style="padding:40px;text-align:center;color:red;">Something went wrong — open console to see error.</div>';
+    }
+  </script>
+</body>
+</html>

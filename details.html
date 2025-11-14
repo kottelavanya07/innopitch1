@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Details - QuickBite</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f9f9f9;
+      color: #333;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background-color: #ff6b35;
+      color: white;
+      text-align: center;
+      padding: 15px;
+      font-size: 22px;
+      font-weight: bold;
+    }
+    .container {
+      max-width: 400px;
+      margin: 100px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    input {
+      width: 90%;
+      padding: 10px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    button {
+      background-color: #ff6b35;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background-color: #e55a2b;
+    }
+  </style>
+</head>
+<body>
+  <header>Customer Details</header>
+
+  <div class="container">
+    <h3>Enter Your Details</h3>
+    <form id="customerForm">
+      <input type="text" id="customerName" placeholder="Enter your name" required /><br />
+      <input type="text" id="regNumber" placeholder="Enter registration number" required /><br />
+      <button type="submit">Generate Token</button>
+    </form>
+  </div>
+
+  <script>
+    // Ensure this page only opens after successful payment
+    // If no recent payment token exists, stay here (don’t redirect anywhere)
+
+    document.getElementById("customerForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const name = document.getElementById("customerName").value.trim();
+      const regNumber = document.getElementById("regNumber").value.trim();
+
+      if (!name || !regNumber) {
+        alert("Please enter both name and registration number.");
+        return;
+      }
+
+      // Save customer details
+      localStorage.setItem("customerName", name);
+      localStorage.setItem("registrationNumber", regNumber);
+
+      // Token is already generated in checkout, but ensure one exists
+      let tokenId = localStorage.getItem("tokenId");
+      if (!tokenId) {
+        tokenId = "T" + Math.floor(1000 + Math.random() * 9000);
+        localStorage.setItem("tokenId", tokenId);
+      }
+
+      // Redirect to token page
+      window.location.href = "token.html";
+    });
+  </script>
+</body>
+</html>

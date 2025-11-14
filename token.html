@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuickBite - Token</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f9f9f9;
+      color: #333;
+      text-align: center;
+    }
+    header {
+      background-color: #ff6b35;
+      color: white;
+      padding: 10px 0;
+      position: fixed;
+      width: 100%;
+      top: 0;
+      z-index: 100;
+    }
+    nav .container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 1200px;
+      margin: auto;
+      padding: 0 20px;
+    }
+    nav ul { list-style: none; display: flex; }
+    nav ul li { margin-left: 20px; }
+    nav ul li a { color: white; text-decoration: none; font-weight: bold; }
+
+    .form-section, .token-section {
+      max-width: 800px;
+      margin: auto;
+      padding: 120px 20px 20px;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      margin-top: 50px;
+    }
+    .form-section { display: block; }
+    .token-section { display: none; }
+
+    .form-section h2 {
+      color: #ff6b35;
+      margin-bottom: 20px;
+    }
+    .form-group {
+      margin: 15px 0;
+      text-align: left;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    .form-group input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 16px;
+    }
+    .btn {
+      background-color: #ff6b35;
+      color: white;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: 0.3s;
+      margin-top: 20px;
+      margin-right: 10px;
+    }
+    .btn:hover { background-color: #e55a2b; }
+    .cancel-btn {
+      background-color: #6c757d;
+    }
+    .cancel-btn:hover { background-color: #5a6268; }
+
+    .token-section h2 {
+      color: #ff6b35;
+      margin-bottom: 20px;
+    }
+    .details {
+      text-align: left;
+      margin: 20px 0;
+      padding: 10px;
+      background: #f0f0f0;
+      border-radius: 4px;
+    }
+    .details p {
+      margin: 5px 0;
+    }
+    .order-items {
+      text-align: left;
+      margin: 20px 0;
+    }
+    .order-items table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    .order-items th, .order-items td {
+      padding: 10px;
+      text-align: left;
+      border-bottom: 1px solid #ddd;
+    }
+    .order-items th {
+      background-color: #ff6b35;
+      color: white;
+    }
+    .expiry {
+      color: #dc3545;
+      font-weight: bold;
+      margin: 20px 0;
+    }
+    .expired {
+      color: #dc3545;
+      font-size: 20px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <nav class="container">
+       <!--<div class="logo">QuickBite 🍔</div> -->
+      <ul>
+        <li><a href="menu.html">Menu</a></li>
+        <li><a href="checkout.html">Cart</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- CUSTOMER FORM SECTION -->
+  <section class="form-section" id="form-section">
+    <h2>Enter Your Details</h2>
+    <form id="details-form">
+      <div class="form-group">
+        <label for="customer-name">Name:</label>
+        <input type="text" id="customer-name" required placeholder="Enter your name">
+      </div>
+      <div class="form-group">
+        <label for="registration-number">Registration Number:</label>
+        <input type="text" id="registration-number" required placeholder="Enter your registration number">
+      </div>
+      <button type="submit" class="btn">Submit & Generate Token</button>
+      <button type="button" class="btn cancel-btn" onclick="window.location.href='menu.html'">Cancel</button>
+    </form>
+  </section>
+
+  <!-- TOKEN INFO SECTION -->
+  <section class="token-section" id="token-section">
+    <h2>Order Confirmed!</h2>
+    <p>Your order has been placed successfully.</p>
+
+    <div class="details">
+      <p><strong>Name:</strong> <span id="display-name"></span></p>
+      <p><strong>Registration Number:</strong> <span id="display-reg"></span></p>
+      <p><strong>Date & Time:</strong> <span id="date-time"></span></p>
+      <p><strong>Token ID:</strong> <span id="token-id"></span></p>
+    </div>
+
+    <div class="order-items">
+      <h3>Ordered Items:</h3>
+      <table id="order-table">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Quantity</th>
+            <th>Price</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="expiry" id="expiry-message">Token will expire in <span id="time-left">15:00</span> minutes.</div>
+
+    <div>
+      <button class="btn" onclick="window.location.href='menu.html'">Back to Menu</button>
+      <button class="btn" onclick="window.location.href='myorders.html'">Back to Orders</button>
+      <button class="btn cancel-btn" id="cancelOrderBtn">Cancel Order</button>
+    </div>
+  </section>
+
+  <script>
+    const formSection = document.getElementById('form-section');
+    const tokenSection = document.getElementById('token-section');
+    const detailsForm = document.getElementById('details-form');
+    const cancelOrderBtn = document.getElementById('cancelOrderBtn');
+
+    const customerName = localStorage.getItem('customerName');
+    const registrationNumber = localStorage.getItem('registrationNumber');
+    const tokenId = localStorage.getItem('tokenId');
+    const lastOrder = JSON.parse(localStorage.getItem('lastOrder')) || [];
+    const viewToken = localStorage.getItem("viewToken");
+
+    // ✅ Direct access from My Orders should skip form
+    if (viewToken === "true" || (customerName && registrationNumber && tokenId && lastOrder.length > 0)) {
+      localStorage.removeItem("viewToken");
+      showTokenSection();
+    } else {
+      formSection.style.display = 'block';
+      tokenSection.style.display = 'none';
+    }
+
+    detailsForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const name = document.getElementById('customer-name').value.trim();
+      const reg = document.getElementById('registration-number').value.trim();
+
+      if (!name || !reg) {
+        alert('Please fill in all fields.');
+        return;
+      }
+
+      localStorage.setItem('customerName', name);
+      localStorage.setItem('registrationNumber', reg);
+
+      let lastTokenNumber = parseInt(localStorage.getItem('lastTokenNumber')) || 0;
+      lastTokenNumber += 1;
+      const tokenId = `Token ${lastTokenNumber}`;
+      localStorage.setItem('tokenId', tokenId);
+      localStorage.setItem('lastTokenNumber', lastTokenNumber);
+
+      const tokenTimestamp = Date.now();
+      localStorage.setItem('tokenTimestamp', tokenTimestamp);
+
+      showTokenSection();
+    });
+
+    function showTokenSection() {
+      formSection.style.display = 'none';
+      tokenSection.style.display = 'block';
+
+      const name = localStorage.getItem('customerName');
+      const reg = localStorage.getItem('registrationNumber');
+      const tokenId = localStorage.getItem('tokenId');
+      const lastOrder = JSON.parse(localStorage.getItem('lastOrder')) || [];
+      const tokenTimestamp = parseInt(localStorage.getItem('tokenTimestamp'));
+
+      document.getElementById('display-name').textContent = name;
+      document.getElementById('display-reg').textContent = reg;
+      document.getElementById('token-id').textContent = tokenId;
+      document.getElementById('date-time').textContent = new Date().toLocaleString();
+
+      const orderTableBody = document.querySelector('#order-table tbody');
+      orderTableBody.innerHTML = '';
+      lastOrder.forEach(item => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${item.name}</td>
+          <td>${item.quantity}</td>
+          <td>₹${item.price}</td>
+          <td>₹${item.price * item.quantity}</td>
+        `;
+        orderTableBody.appendChild(row);
+      });
+
+      // Timer (15 mins)
+      const expiryTime = 15 * 60 * 1000;
+      function updateTimer() {
+        const elapsed = Date.now() - tokenTimestamp;
+        const remaining = expiryTime - elapsed;
+        if (remaining <= 0) {
+          document.getElementById('expiry-message').innerHTML = '<span class="expired">Token has expired!</span>';
+          clearInterval(timerInterval);
+          localStorage.removeItem('tokenId');
+          localStorage.removeItem('tokenTimestamp');
+          localStorage.removeItem('lastOrder');
+          localStorage.removeItem('customerName');
+          localStorage.removeItem('registrationNumber');
+          return;
+        }
+        const minutes = Math.floor(remaining / 60000);
+        const seconds = Math.floor((remaining % 60000) / 1000);
+        document.getElementById('time-left').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+      }
+      updateTimer();
+      const timerInterval = setInterval(updateTimer, 1000);
+    }
+
+    // ✅ Cancel Order Button (refund note)
+    cancelOrderBtn.addEventListener('click', () => {
+      if (confirm("Are you sure you want to cancel this order? Refund will be processed within 1 day.")) {
+        localStorage.removeItem('tokenId');
+        localStorage.removeItem('tokenTimestamp');
+        localStorage.removeItem('lastOrder');
+        localStorage.removeItem('customerName');
+        localStorage.removeItem('registrationNumber');
+        alert("Order cancelled successfully. Refund will be credited within 1 day.");
+        window.location.href = 'menu.html';
+      }
+    });
+  </script>
+</body>
+</html>
